@@ -1,0 +1,163 @@
+// SysPet page logic: every few seconds, fetch the JSON/log files written by
+// the other containers and redraw the pet. Plain JS, no libraries.
+
+const POLL_MS = 3000;
+
+let lastMood = null;      // to notice mood changes
+let sentenceIndex = 0;    // to rotate through a mood's sentences
+
+// Fetch helpers. "no-store" stops the browser from showing a cached file -
+// these files change every few seconds.
+async function getJSON(path) {
+  const response = await fetch(path, { cache: "no-store" });
+  if (!response.ok) throw new Error(path + " " + response.status);
+  return response.json();
+}
+
+async function getText(path) {
+  const response = await fetch(path, { cache: "no-store" });
+  if (!response.ok) return "";
+  return response.text();
+}
+
+function setText(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+function setBar(id, percent) {
+  const clamped = Math.max(0, Math.min(100, percent));
+  document.getElementById(id).style.width = clamped + "%";
+}
+
+// Parrots repeat things: "CPU high: 91.2%" -> "CPU high! CPU high! Squawk!"
+function parrotRepeat(message) {
+  const words = message.split(":")[0].trim();
+  return words + "! " + words + "! Squawk!";
+}
+
+// ---------- the pet ----------
+
+function drawPet(current, latestAlert) {
+  const mood = current.mood;
+  const face = FACES[mood] || FACES.Happy;
+
+  document.documentElement.style.setProperty("--mood", face.color);
+  const faceEl = document.getElementById("face");
+  faceEl.textContent = face.art;
+  faceEl.className = "face mood-" + mood;
+
+  // The habit: ruffle feathers while the network is busy.
+  if (current.net_busy) {
+    faceEl.classList.add("ruffling");
+    document.getElementById("ruffle").classList.remove("hidden");
+  } else {
+    document.getElementById("ruffle").classList.add("hidden");
+  }
+
+  setText("mood", mood);
+  setText("hostname", current.hostname);
+
+  if (mood !== lastMood) {
+    sentenceIndex = 0;
+    onMoodChange(lastMood, mood);
+    lastMood = mood;
+  }
+
+  // If something was alerted in the last minute, the parrot repeats it.
+  // Otherwise it says one of its mood sentences, changing every poll.
+  let speech;
+  if (latestAlert && Date.now() / 1000 - latestAlert.epoch < 60) {
+    speech = parrotRepeat(latestAlert.message);
+  } else {
+    speech = face.sentences[sentenceIndex % face.sentences.length];
+    sentenceIndex++;
+  }
+  setText("speech", speech);
+}
+
+function drawVitals(current) {
+  setText("cpu", current.cpu_pct.toFixed(1) + "%");
+  setBar("cpu-bar", current.cpu_pct);
+  setText("mem", current.mem_pct.toFixed(1) + "%");
+  setBar("mem-bar", current.mem_pct);
+  setText("disk", current.disk_free_pct.toFixed(1) + "%");
+  setBar("disk-bar", current.disk_free_pct);
+  setText("load", current.load1.toFixed(2));
+  setText("net", current.net_rx_kbps + " / " + current.net_tx_kbps + " KB/s");
+  setText("temp", current.temp_c === null ? "no sensor" : current.temp_c + " C");
+  setText("zombies", current.zombies);
+  setText("updated", current.timestamp);
+
+  // If the collector stopped, the numbers would freeze silently - say so.
+  const ageSeconds = Date.now() / 1000 - current.epoch;
+  const stale = document.getElementById("stale");
+  stale.classList.toggle("hidden", ageSeconds < current.interval * 4);
+}
+
+// ---------- alerts ----------
+
+// alerts.log lines look like: "2026-12-06 04:20:00 | WARNING | CPU high: 91%"
+function parseAlerts(text) {
+  const alerts = [];
+  for (const line of text.trim().split("\n")) {
+    const parts = line.split(" | ");
+    if (parts.length < 3) continue;
+    alerts.push({
+      time: parts[0],
+      level: parts[1],
+      message: parts.slice(2).join(" | "),
+      // "2026-12-06 04:20:00" -> "2026-12-06T04:20:00" so Date can read it.
+      epoch: new Date(parts[0].replace(" ", "T")).getTime() / 1000,
+    });
+  }
+  return alerts;
+}
+
+function drawAlerts(alerts) {
+  const list = document.getElementById("alerts");
+  if (alerts.length === 0) return;
+  list.innerHTML = "";
+  const lastFive = alerts.slice(-5).reverse();   // newest first
+  for (const alert of lastFive) {
+    const item = document.createElement("li");
+    item.className = alert.level;
+    item.textContent = alert.time + "  " + alert.level + "  " + alert.message;
+    list.appendChild(item);
+  }
+}
+
+// ---------- brain ----------
+
+function drawPrediction(prediction) {
+  const tag = document.getElementById("pred-mood");
+  tag.textContent = prediction.predicted_mood;
+  const face = FACES[prediction.predicted_mood] || FACES.Happy;
+  tag.style.setProperty("--tag", face.color);
+  setText("pred-reason", prediction.reason);
+  setText("horizon", prediction.horizon_minutes);
+}
+
+// ---------- main loop ----------
+
+async function refresh() {
+  try {
+    const alerts = parseAlerts(await getText("data/alerts.log"));
+    drawAlerts(alerts);
+    const current = await getJSON("data/current.json");
+    drawVitals(current);
+    drawPet(current, alerts[alerts.length - 1]);
+  } catch (error) {
+    setText("speech", "Squawk? No data yet... no data yet...");
+  }
+  try {
+    drawPrediction(await getJSON("data/prediction.json"));
+  } catch (error) {
+    // Brain not started yet: keep the "thinking" text.
+  }
+}
+
+// Hook for the bonus features (sound); does nothing by default.
+function onMoodChange(oldMood, newMood) {}
+
+refresh();
+setInterval(refresh, POLL_MS);

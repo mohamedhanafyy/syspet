@@ -1,0 +1,179 @@
+/* SysPet styles. The mood colour is set from JS in --mood, so every
+   mood-coloured thing (face, border, tag) changes with one variable. */
+
+:root {
+  --mood: #7CFC8A;
+  --bg1: #0f2027;
+  --bg2: #203a43;
+  --card: rgba(255, 255, 255, 0.06);
+  --text: #e8f1f2;
+  --muted: #9fb3b8;
+}
+
+/* Time of day: the background follows the clock of the person watching. */
+body.morning { --bg1: #2b5876; --bg2: #4e4376; }
+body.day     { --bg1: #134e5e; --bg2: #2c7744; }
+body.evening { --bg1: #42275a; --bg2: #734b6d; }
+body.night   { --bg1: #050510; --bg2: #141e30; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Segoe UI", Ubuntu, sans-serif;
+  color: var(--text);
+  background: linear-gradient(135deg, var(--bg1), var(--bg2));
+  background-attachment: fixed;
+  transition: background 2s;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 28px;
+}
+h1 { margin: 0; font-size: 1.8rem; letter-spacing: 1px; }
+h1 .sub { font-size: 0.9rem; color: var(--muted); font-weight: normal; margin-left: 8px; }
+h2 { font-size: 1rem; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.header-right { display: flex; gap: 14px; align-items: center; }
+#clock { font-family: monospace; color: var(--muted); }
+
+button {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 20px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--mood); }
+
+main {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(320px, 1fr);
+  gap: 18px;
+  padding: 0 28px 20px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 18px 22px;
+  backdrop-filter: blur(4px);
+}
+
+.pet-card {
+  grid-row: span 3;
+  text-align: center;
+  border-color: var(--mood);
+  box-shadow: 0 0 30px -10px var(--mood);
+  transition: border-color 1s, box-shadow 1s;
+}
+
+.nameplate { font-size: 1.2rem; }
+#pet-name { color: var(--mood); font-weight: bold; }
+
+/* Speech bubble with a little tail pointing down at the parrot. */
+.bubble {
+  position: relative;
+  display: inline-block;
+  margin: 16px auto 4px;
+  padding: 10px 18px;
+  max-width: 90%;
+  background: #fff;
+  color: #222;
+  border-radius: 18px;
+  font-weight: 600;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  border: 10px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+  margin-left: -10px;
+}
+
+.face {
+  display: inline-block;
+  text-align: left;
+  margin: 10px auto;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--mood);
+  text-shadow: 0 0 8px var(--mood);
+  transition: color 1s;
+  animation: breathe 4s ease-in-out infinite;
+}
+
+/* Gentle breathing so the pet always looks alive. */
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.02); }
+}
+
+/* The habit: Sudo ruffles its feathers when the network is busy. */
+.face.ruffling { animation: ruffle 0.35s linear infinite; }
+@keyframes ruffle {
+  0%   { transform: translateX(0) rotate(0); }
+  25%  { transform: translateX(-3px) rotate(-1deg); }
+  75%  { transform: translateX(3px) rotate(1deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+
+/* Scared shakes harder; Sleeping breathes slowly. */
+.face.mood-Scared   { animation: ruffle 0.15s linear infinite; }
+.face.mood-Sleeping { animation: breathe 7s ease-in-out infinite; opacity: 0.8; }
+
+.mood-tag {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 12px;
+  background: var(--tag, var(--mood));
+  color: #111;
+  font-weight: bold;
+}
+.ruffle { margin-left: 8px; color: var(--muted); font-style: italic; }
+.time-note { margin-top: 10px; color: var(--muted); font-style: italic; }
+.stale { margin-top: 10px; color: #ff8a80; font-weight: bold; }
+.hidden { display: none; }
+
+.vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
+.vital .label { display: block; font-size: 0.8rem; color: var(--muted); }
+.vital .value { font-size: 1.4rem; font-family: monospace; }
+.vital .value.small { font-size: 0.95rem; }
+.bar { height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; margin-top: 4px; }
+.bar div { height: 100%; width: 0; border-radius: 3px; background: var(--mood); transition: width 1s; }
+
+.prediction p { margin: 10px 0 0; line-height: 1.4; }
+
+.alerts, .achievements { list-style: none; padding: 0; margin: 0; }
+.alerts li {
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-left: 4px solid var(--muted);
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.85rem;
+}
+.alerts li.WARNING  { border-color: #FFB347; }
+.alerts li.SECURITY { border-color: #C77DFF; }
+.alerts li.INFO     { border-color: #7CFC8A; }
+
+.achievements li { padding: 4px 0; }
+.achievements li.locked { color: var(--muted); opacity: 0.6; }
+.muted { color: var(--muted); }
+.report-link a { color: var(--mood); }
+
+footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 10px 0 20px; }
+
+@media (max-width: 800px) {
+  main { grid-template-columns: 1fr; }
+  .pet-card { grid-row: auto; }
+}

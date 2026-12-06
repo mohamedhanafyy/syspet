@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SysPet - Sudo the parrot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="day">
+  <header>
+    <h1>SysPet <span class="sub">your computer, as a parrot</span></h1>
+    <div class="header-right">
+      <span id="clock"></span>
+      <button id="sound-btn" title="Chirp when the mood changes">Sound: off</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left column: the pet itself -->
+    <section class="card pet-card">
+      <div class="nameplate">
+        <span id="pet-name">Sudo</span> on <span id="hostname">...</span>
+      </div>
+      <div class="bubble" id="speech">Waking up... waking up...</div>
+      <pre id="face" class="face"></pre>
+      <div class="mood-line">
+        Mood: <span id="mood" class="mood-tag">...</span>
+        <span id="ruffle" class="ruffle hidden">ruffling feathers (network busy)</span>
+      </div>
+      <div id="time-note" class="time-note"></div>
+      <div id="stale" class="stale hidden">Sudo can't hear the collector - is it running?</div>
+    </section>
+
+    <!-- Right column: numbers, prediction, alerts, bonus -->
+    <section class="card">
+      <h2>Vital signs</h2>
+      <div class="vitals">
+        <div class="vital"><span class="label">CPU</span><span id="cpu" class="value">-</span>
+          <div class="bar"><div id="cpu-bar"></div></div></div>
+        <div class="vital"><span class="label">Memory used</span><span id="mem" class="value">-</span>
+          <div class="bar"><div id="mem-bar"></div></div></div>
+        <div class="vital"><span class="label">Disk free</span><span id="disk" class="value">-</span>
+          <div class="bar"><div id="disk-bar"></div></div></div>
+        <div class="vital"><span class="label">Load (1 min)</span><span id="load" class="value">-</span></div>
+        <div class="vital"><span class="label">Network in / out</span><span id="net" class="value">-</span></div>
+        <div class="vital"><span class="label">Temperature</span><span id="temp" class="value">-</span></div>
+        <div class="vital"><span class="label">Zombie processes</span><span id="zombies" class="value">-</span></div>
+        <div class="vital"><span class="label">Last heartbeat</span><span id="updated" class="value small">-</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Brain: next <span id="horizon">30</span> minutes</h2>
+      <div class="prediction">
+        <span id="pred-mood" class="mood-tag">...</span>
+        <p id="pred-reason">The brain is thinking...</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Last 5 alerts</h2>
+      <ul id="alerts" class="alerts"><li class="muted">No alerts yet.</li></ul>
+    </section>
+
+    <section class="card">
+      <h2>Sudo remembers</h2>
+      <p id="memory" class="muted">Not enough history yet.</p>
+      <h2>Achievements</h2>
+      <ul id="achievements" class="achievements"></ul>
+      <p class="report-link"><a href="data/report.html" target="_blank">Open the last-hour report</a></p>
+    </section>
+  </main>
+
+  <footer>SysPet - AAST Operating Systems project. Data refreshes every 3 seconds.</footer>
+
+  <script src="faces.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
