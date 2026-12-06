@@ -1,0 +1,38 @@
+# SysPet - docker compose up, then open http://localhost:8080
+x-base: &base
+  build: .
+  image: syspet-base:latest
+  user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
+  read_only: true
+  tmpfs:
+    - /tmp
+  restart: unless-stopped
+  volumes:
+    - ./config:/config:ro
+    - ./data:/data
+    - /etc/localtime:/etc/localtime:ro
+
+services:
+  collector:
+    <<: *base
+    command: ["bash", "/app/collector.sh"]
+    volumes:
+      - ./collector:/app:ro
+      - ./config:/config:ro
+      - ./data:/data
+      - /etc/localtime:/etc/localtime:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/hostname:/host/hostname:ro
+
+  web:
+    image: busybox:stable
+    user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
+    read_only: true
+    restart: unless-stopped
+    command: ["httpd", "-f", "-p", "8080", "-h", "/www"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./web:/www:ro
+      - ./data:/www/data:ro
