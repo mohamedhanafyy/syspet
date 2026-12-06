@@ -1,0 +1,34 @@
+# Processes the guard dog KNOWS and allows to use a lot of CPU.
+# One name per line (as shown by "ps -o comm="), * works as a wildcard.
+# Anything above GUARD_CPU_PCT that is NOT here -> SECURITY alert.
+
+# Our own tools: ps shows itself at 100% because it has only just started.
+ps
+bash
+awk
+gawk
+sort
+sha256sum
+
+# Desktop, editor and system services seen on our VM
+node
+claude
+code*
+gnome-shell
+Xorg
+Xwayland
+dockerd
+containerd*
+snapd
+apt*
+dpkg
+unattended-upgr
+packagekitd
+kworker*
+systemd*
+
+# The stress-test tools used in our experiments (stress-diary) are known,
+# so a CPU test makes the pet Tired, not Scared.
+yes
+stress-ng*
+fallocate
