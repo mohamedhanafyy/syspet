@@ -34,6 +34,30 @@ services:
       - ./data:/data
       - /etc/localtime:/etc/localtime:ro
 
+  guard:
+    <<: *base
+    command: ["bash", "/app/guard.sh"]
+    # pid: host - "ps aux" must see the HOST's processes, not only the
+    #   guard's own two processes inside its container.
+    # network_mode: host - "ss -tuln" lists the listening ports of the
+    #   network it lives in; we need the host's ports, not the container's.
+    # Both are needed only here; no other service gets this host view.
+    pid: host
+    network_mode: host
+    # Group 4 = "adm" on Ubuntu: the group allowed to read /var/log/auth.log.
+    group_add:
+      - "4"
+    # Start after web so its port 8080 is already in the first baseline.
+    depends_on:
+      - web
+    volumes:
+      - ./guard:/app:ro
+      - ./config:/config:ro
+      - ./data:/data
+      - /etc/localtime:/etc/localtime:ro
+      - /etc:/host/etc:ro
+      - /var/log:/host/var/log:ro
+
   web:
     image: busybox:stable
     user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
