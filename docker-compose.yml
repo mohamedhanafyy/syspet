@@ -25,6 +25,15 @@ services:
       - /sys:/host/sys:ro
       - /etc/hostname:/host/hostname:ro
 
+  brain:
+    <<: *base
+    command: ["bash", "/app/brain.sh"]
+    volumes:
+      - ./brain:/app:ro
+      - ./config:/config:ro
+      - ./data:/data
+      - /etc/localtime:/etc/localtime:ro
+
   web:
     image: busybox:stable
     user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
