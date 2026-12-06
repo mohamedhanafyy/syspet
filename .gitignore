@@ -1,0 +1,7 @@
+# Runtime output of the pet: shared volume, never committed.
+data/*
+!data/.gitkeep
+# Local override of the container user id (see README).
+.env
+# Leftover from the disk stress experiment.
+big.tmp
