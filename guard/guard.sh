@@ -129,11 +129,16 @@ is_allowed() {
 declare -A ALERTED_PID
 
 check_processes() {
-    local user pid cpu rest name
+    local user pid cpu rest name age
     # Highest CPU first, so we can stop at the first one under the limit.
     ps aux --sort=-%cpu --no-headers | while read -r user pid cpu rest; do
         awk -v c="$cpu" -v l="$GUARD_CPU_PCT" 'BEGIN { exit !(c > l) }' || break
-        # Process name = first word of the command, without its path.
+        # ps %CPU = CPU time / time alive. A process alive for 1 second that
+        # used 1 second of CPU shows 100%, so every short command looks like
+        # a CPU hog. Only judge processes alive for a while.
+        age=$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')
+        [ -n "$age" ] && [ "$age" -ge "$GUARD_MIN_AGE_SECONDS" ] || continue
+        # Process name as the kernel knows it (no path, max 15 characters).
         name=$(ps -o comm= -p "$pid" 2>/dev/null)
         [ -n "$name" ] || continue
         is_allowed "$name" && continue
