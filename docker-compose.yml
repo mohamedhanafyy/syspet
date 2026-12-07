@@ -58,6 +58,17 @@ services:
       - /etc:/host/etc:ro
       - /var/log:/host/var/log:ro
 
+  report:
+    <<: *base
+    # Rebuild data/report.html every REPORT_INTERVAL seconds.
+    # $$ = a literal $ for bash (compose would try to fill in a single $).
+    command: ["bash", "-c", "source /config/thresholds.env; while true; do bash /app/report.sh; sleep $$REPORT_INTERVAL; done"]
+    volumes:
+      - ./web:/app:ro
+      - ./config:/config:ro
+      - ./data:/data
+      - /etc/localtime:/etc/localtime:ro
+
   web:
     image: busybox:stable
     user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
