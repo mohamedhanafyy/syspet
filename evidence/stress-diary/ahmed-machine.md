@@ -13,13 +13,19 @@ after each command).
 | Date | |
 | SysPet | `docker compose up -d`, LOG_INTERVAL = 5 s |
 
-## Screenshot
+## Screenshots
 
-> _Slot: screenshot of the SysPet page during one experiment, with a terminal
-> next to it that shows `whoami` and `hostname` - it must be YOUR username
-> and hostname._
->
-> `![Ahmed - SysPet during the CPU test](ahmed-cpu.png)`
+One screenshot per experiment (slots below, inside sections 1-3). Each one
+must show **the SysPet page** (mood + numbers reacting) **and a terminal**
+where you just ran `whoami; hostname; date` - it must be YOUR username and hostname.
+
+How to add one:
+1. Save the image in this folder with the exact name given in the slot
+   (e.g. `evidence/stress-diary/ahmed-cpu.png`).
+2. In the slot, replace the line in backticks with the same text **without**
+   the backticks, so the image shows.
+3. `git add evidence/stress-diary/ahmed-cpu.png evidence/stress-diary/ahmed-machine.md`,
+   commit, `git pull`, `git push`.
 
 ## 0. Idle baseline (5 minutes, touch nothing)
 
@@ -44,6 +50,11 @@ awk -F, -v s=START_EPOCH -v e=END_EPOCH 'NR>1 && $1>=s && $1<=e' data/history.cs
 - **Start:** **Killed:**
 - **What happened to cpu_pct / load1 / mood:**
 
+
+> **Screenshot slot - CPU test:** _page Tired (or CPU high), terminal with `whoami; hostname; date` while `yes` runs_
+>
+> `![Ahmed - CPU test](ahmed-cpu.png)`
+
 ```
 (paste the matching history.csv lines here)
 ```
@@ -53,6 +64,11 @@ awk -F, -v s=START_EPOCH -v e=END_EPOCH 'NR>1 && $1>=s && $1<=e' data/history.cs
 - **Commands:** `fallocate -l 1G big.tmp` ... `rm big.tmp`
 - **Start:** **Deleted:**
 - **What happened to disk_free_pct / mood:**
+
+
+> **Screenshot slot - disk test:** _page Hungry (or disk free dropped), terminal with `whoami; hostname; date` while big.tmp exists_
+>
+> `![Ahmed - disk test](ahmed-disk.png)`
 
 ```
 (paste the matching history.csv lines here)
@@ -65,6 +81,11 @@ awk -F, -v s=START_EPOCH -v e=END_EPOCH 'NR>1 && $1>=s && $1<=e' data/history.cs
 - **Start:** **End:**
 - **What stress-ng printed ("using X GB of Y GB available"):**
 - **What happened to mem_pct / mood:**
+
+
+> **Screenshot slot - memory test:** _memory % up on the page, terminal with `whoami; hostname; date` while stress-ng runs_
+>
+> `![Ahmed - memory test](ahmed-mem.png)`
 
 ```
 (paste the matching history.csv lines here)

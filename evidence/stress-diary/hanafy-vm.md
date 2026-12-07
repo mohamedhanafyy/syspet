@@ -19,12 +19,20 @@ each command) into `data/experiments.log`.
 > are what `config/thresholds.env` is now based on. The mood tests with the
 > final thresholds are at the end.
 
-## Screenshot
+## Screenshots
 
-> _Slot: screenshot of the SysPet page during an experiment. The terminal next
-> to it must show `whoami` and `hostname` (mohamedhanafy / mohamedhanafy-VirtualBox)._
->
-> `![Hanafy - SysPet during the CPU test](hanafy-cpu.png)`
+One screenshot per experiment (slots below, inside sections 1-3). Each one
+must show **the SysPet page** (mood + numbers reacting) **and a terminal**
+where you just ran `whoami; hostname; date` (here: mohamedhanafy / mohamedhanafy-VirtualBox).
+
+How to add one:
+1. Save the image in this folder with the exact name given in the slot
+   (e.g. `evidence/stress-diary/hanafy-cpu.png`).
+2. In the slot, replace the line in backticks with the same text **without**
+   the backticks, so the image shows.
+3. `git add evidence/stress-diary/hanafy-cpu.png evidence/stress-diary/hanafy-vm.md`,
+   commit, `git pull`, `git push`.
+
 
 ---
 
@@ -61,6 +69,12 @@ epoch,timestamp,hostname,cpu_pct,mem_pct,disk_free_pct,load1,net_rx_kbps,net_tx_
 - **Seen:** 25.7 - 38.2 % (avg 26.8) while running, back to 0-4 % within one
   sample after the kill. load1 only reached 0.88: the 1-minute load average
   is a slow, smoothed value and one process can push it to at most ~1.
+
+
+> **Screenshot slot - CPU test:** _page Tired (or CPU high), terminal with `whoami; hostname; date` while `yes` runs_
+> _The run above had no screenshot: re-run the same command for it, and write the re-run's date and time under the image. The history lines above stay as recorded._
+>
+> `![Hanafy - CPU test](hanafy-cpu.png)`
 
 ```
 epoch,timestamp,hostname,cpu_pct,mem_pct,disk_free_pct,load1,net_rx_kbps,net_tx_kbps,temp_c,zombies,mood
@@ -124,6 +138,12 @@ epoch,timestamp,hostname,cpu_pct,mem_pct,disk_free_pct,load1,net_rx_kbps,net_tx_
   right after `rm`. On a 40 GB disk 1 GB is only 2.5 points - see the
   HUNGRY_DISK_FREE_PCT comment in `config/thresholds.env`.
 
+
+> **Screenshot slot - disk test:** _page Hungry (or disk free dropped), terminal with `whoami; hostname; date` while big.tmp exists_
+> _The run above had no screenshot: re-run the same command for it, and write the re-run's date and time under the image. The history lines above stay as recorded._
+>
+> `![Hanafy - disk test](hanafy-disk.png)`
+
 ```
 epoch,timestamp,hostname,cpu_pct,mem_pct,disk_free_pct,load1,net_rx_kbps,net_tx_kbps,temp_c,zombies,mood
 1796675143,2026-12-07 22:25:43,mohamedhanafy-VirtualBox,1.9,33.5,61.6,0.16,0.3,0.2,NA,0,Happy
@@ -161,6 +181,12 @@ epoch,timestamp,hostname,cpu_pct,mem_pct,disk_free_pct,load1,net_rx_kbps,net_tx_
     all 5.4 GB. So mem_pct rose from 33.7 % to a peak of only **55.7 %**.
 - **Seen:** mem_pct 33.7 -> 55.7 % (it goes up and down as the vm stressor
   allocates and frees), CPU ~25 % (the stressor also keeps one vCPU busy).
+
+
+> **Screenshot slot - memory test:** _memory % up on the page, terminal with `whoami; hostname; date` while stress-ng runs_
+> _The run above had no screenshot: re-run the same command for it, and write the re-run's date and time under the image. The history lines above stay as recorded._
+>
+> `![Hanafy - memory test](hanafy-mem.png)`
 
 ```
 epoch,timestamp,hostname,cpu_pct,mem_pct,disk_free_pct,load1,net_rx_kbps,net_tx_kbps,temp_c,zombies,mood
