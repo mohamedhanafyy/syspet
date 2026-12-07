@@ -24,6 +24,10 @@ while true; do
             -v hungry_disk="$HUNGRY_DISK_FREE_PCT" \
             -f "$HERE/predict.awk" "$HISTORY" > "$DATA_DIR/prediction.json.tmp"
         mv "$DATA_DIR/prediction.json.tmp" "$DATA_DIR/prediction.json"
+
+        # Bonus: long-term memory (worst weekday) and achievements.
+        awk -v now="$(date +%s)" -f "$HERE/memory.awk" "$HISTORY" > "$DATA_DIR/memory.json.tmp"
+        mv "$DATA_DIR/memory.json.tmp" "$DATA_DIR/memory.json"
     fi
     sleep "$BRAIN_INTERVAL"
 done
