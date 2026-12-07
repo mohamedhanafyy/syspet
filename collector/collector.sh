@@ -115,14 +115,14 @@ read_temp() {
 }
 
 # Zombie = process that finished but whose parent never collected it.
-# Field 3 of /proc/PID/stat is the state letter; "Z" means zombie.
-# The name in field 2 can contain spaces, so cut everything up to ") " first.
-# cat feeds awk on purpose: a process can exit between the * expansion and
-# the read; cat just skips that file, while gawk would stop with a fatal
-# error and print nothing (bug-stories.md, bug 4).
+# /proc/PID/status has a line "State:  Z (zombie)" for each one.
+# We read status, NOT /proc/PID/stat: reading another user's stat makes the
+# kernel run a ptrace permission check, Docker's AppArmor profile denies it
+# and writes an audit line to the kernel log - hundreds every 5 seconds
+# (bug-stories.md). cat skips processes that exit while we read (bug 4).
 read_zombies() {
-    cat "$HOST_PROC"/[0-9]*/stat 2>/dev/null |
-        awk '{ sub(/.*\) /, ""); if ($1 == "Z") n++ } END { print n + 0 }'
+    cat "$HOST_PROC"/[0-9]*/status 2>/dev/null |
+        awk '/^State:/ && $2 == "Z" { n++ } END { print n + 0 }'
 }
 
 # ---------- mood ----------
