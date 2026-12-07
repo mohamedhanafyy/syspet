@@ -254,3 +254,46 @@ straight line through "high, then low, then slowly rising" is almost flat.
 
 `BRAIN_WINDOW_MINUTES=5`. Live retest at 22:49: Worried after 90 s of ramp,
 at 6.6 % CPU.
+
+## 13. Opening the Files app scared the pet (guard)
+
+**Error** (2026-12-07 23:44, during the CPU re-run for a screenshot) - 16 alerts in 20 s:
+```
+2026-12-07 23:44:18 | SECURITY | New listening port: udp [ff02::c]%veth9ccb30f:3702
+2026-12-07 23:44:28 | SECURITY | New listening port: udp [fe80::8849:16ff:fe16:e283]%vethfea1135:3702
+```
+The pet went Scared instead of Tired.
+
+**What we thought:** something attached to Docker's virtual network cards
+(`veth...`), because every address was scoped to a `veth` interface.
+
+**What it really was:** `ss -tulnp` showed one program on port 3702 on *every*
+interface (also `10.0.2.15` and `enp0s3`): `python3 /usr/bin/wsdd --discovery`,
+started at 23:44:14 by `gvfsd-network` - GNOME's Windows-network discovery,
+launched when the Files app was opened (to save the screenshot). The guard was
+right that a new service was listening; it just is a harmless, known one.
+
+**Fix:** `GUARD_ALLOWED_PORTS="udp:3702"` in `config/thresholds.env`; `list_ports`
+skips any `proto:port` in that list.
+
+## 14. Zero bytes in history.csv and alerts.log after a hard reset (environment)
+
+**Error** (found 2026-12-07 23:45): `file data/alerts.log` said `data` instead
+of text, and the host's `grep` printed nothing for lines we could see with `tail`.
+`cat -A` showed line 70 starting with 60 `^@` (NUL) bytes:
+```
+^@^@^@^@...^@2026-12-07 21:39:51 | WARNING | CPU high: 66.3% (load 1.17)
+```
+history.csv had 95 NUL bytes before its `21:39:51` line.
+
+**What we thought:** our scripts wrote something wrong.
+
+**What it really was:** 21:39 is when the VM was hard-reset while Hyper-V was
+being turned off (bug 11). After an unclean power-off, ext4 can leave the last
+block of a file that was being appended to filled with zeros. GNU grep then
+treats the whole file as binary. Inside the containers busybox `grep` does not
+do that, so the pet's moods were never affected.
+
+**Fix:** with the collector and guard stopped, `tr -d '\000'` on both files
+(same number of lines before and after; no real data touched). Nothing to fix
+in the code.

@@ -81,6 +81,12 @@ list_ports() {
         if [ "$proto" = "udp" ] && [ "$port" -ge "$EPHEMERAL_LOW" ]; then
             continue
         fi
+        # Known, harmless services from the config, e.g. "udp:3702" (wsdd,
+        # the desktop's network discovery). Spaces around the list make
+        # " udp:3702 " match only the whole word, never "udp:37020".
+        case " $GUARD_ALLOWED_PORTS " in
+            *" $proto:$port "*) continue ;;
+        esac
         echo "$proto $address"
     done | sort -u
 }
