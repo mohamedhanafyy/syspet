@@ -22,7 +22,8 @@ BEGIN {
 }
 
 # Keep only data rows (skip the header) that are inside the window.
-NR > 1 && $1 >= now - window_min * 60 {
+# "<= now" matters only when replaying old history for testing.
+NR > 1 && $1 >= now - window_min * 60 && $1 <= now {
     n++
     x[n] = ($1 - now) / 60          # minutes ago, so "now" is x = 0
     for (m = 1; m <= 3; m++) {
