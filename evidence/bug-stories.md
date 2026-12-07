@@ -77,7 +77,7 @@ awk: cmd. line:1: fatal: cannot open file `/host/proc/7888/stat' for reading: No
 We saw it right after a reboot, probably because many processes start and stop then.
 
 **Fix:** `cat ... 2>/dev/null | awk` - `cat` skips a missing file and goes on.
-(Later replaced by `grep`, see bug 10, which also skips missing files.)
+(Bug 10 later changed the files from `stat` to `status`; the `cat | awk` stayed.)
 
 ## 5. After a reboot the guard dog barked at ~10 random UDP ports (guard)
 
@@ -198,10 +198,11 @@ Our collector read ~280 of these files every 5 seconds.
 
 **Fix:** read the `State:` line of `/proc/PID/status` instead - it has the
 same state letter and needs no ptrace check:
-`grep -h '^State:' /host/proc/[0-9]*/status | grep -c 'Z (zombie)'`.
-After the fix: 0 denials from the collector. The guard's `ps` still causes a
-few (~10 in 3 minutes); we accept that, because `ps` is required and turning
-AppArmor off for the container would be worse.
+`cat /host/proc/[0-9]*/status 2>/dev/null | awk '/^State:/ && $2 == "Z" { n++ } ...'`.
+After the fix: 0 denials from the collector. The guard's `ps aux` still causes
+them (we counted 110 logged lines in 2 minutes at 23:02, 2026-12-07), because
+`ps` must read every `/proc/PID/stat`. We accept that: `ps` is required by the
+spec, and turning AppArmor off for the guard container would be worse.
 
 ## 11. The whole VM froze for 10 minutes during the CPU test (environment)
 
