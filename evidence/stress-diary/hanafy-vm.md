@@ -71,10 +71,12 @@ epoch,timestamp,hostname,cpu_pct,mem_pct,disk_free_pct,load1,net_rx_kbps,net_tx_
   is a slow, smoothed value and one process can push it to at most ~1.
 
 
-> **Screenshot slot - CPU test:** _page Tired (or CPU high), terminal with `whoami; hostname; date` while `yes` runs_
-> _The run above had no screenshot: re-run the same command for it, and write the re-run's date and time under the image. The history lines above stay as recorded._
->
-> `![Hanafy - CPU test](hanafy-cpu.png)`
+**Screenshot - CPU test** (re-run of the same command for the screenshot:
+`yes > /dev/null` from 2026-12-07 23:46:51 to 23:48:51; the history lines below are
+from the original run at 22:21:44). Terminal: `whoami; hostname; date` at 23:47:32.
+Page: Tired, CPU 27.5 %, last heartbeat 23:47:33. (Browser bookmarks bar cropped out.)
+
+![Hanafy - CPU test](hanafy-cpu.png)
 
 ```
 epoch,timestamp,hostname,cpu_pct,mem_pct,disk_free_pct,load1,net_rx_kbps,net_tx_kbps,temp_c,zombies,mood
