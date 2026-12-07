@@ -15,8 +15,9 @@ after each command).
 
 ## Screenshots
 
-One screenshot per experiment (slots below, inside sections 1-3). Each one
-must show **the SysPet page** (mood + numbers reacting) **and a terminal**
+**One screenshot is required: the CPU test** (slot in section 1). The disk
+and memory slots are optional - delete them if you don't use them. Each
+screenshot must show **the SysPet page** (mood + numbers reacting) **and a terminal**
 where you just ran `whoami; hostname; date` - it must be YOUR username and hostname.
 
 How to add one:
@@ -51,7 +52,7 @@ awk -F, -v s=START_EPOCH -v e=END_EPOCH 'NR>1 && $1>=s && $1<=e' data/history.cs
 - **What happened to cpu_pct / load1 / mood:**
 
 
-> **Screenshot slot - CPU test:** _page Tired (or CPU high), terminal with `whoami; hostname; date` while `yes` runs_
+> **Screenshot slot - CPU test (required):** _page Tired (or CPU high), terminal with `whoami; hostname; date` while `yes` runs_
 >
 > `![Karim - CPU test](karim-cpu.png)`
 
@@ -66,7 +67,7 @@ awk -F, -v s=START_EPOCH -v e=END_EPOCH 'NR>1 && $1>=s && $1<=e' data/history.cs
 - **What happened to disk_free_pct / mood:**
 
 
-> **Screenshot slot - disk test:** _page Hungry (or disk free dropped), terminal with `whoami; hostname; date` while big.tmp exists_
+> **Screenshot slot - disk test (optional):** _page Hungry (or disk free dropped), terminal with `whoami; hostname; date` while big.tmp exists_
 >
 > `![Karim - disk test](karim-disk.png)`
 
@@ -83,7 +84,7 @@ awk -F, -v s=START_EPOCH -v e=END_EPOCH 'NR>1 && $1>=s && $1<=e' data/history.cs
 - **What happened to mem_pct / mood:**
 
 
-> **Screenshot slot - memory test:** _memory % up on the page, terminal with `whoami; hostname; date` while stress-ng runs_
+> **Screenshot slot - memory test (optional):** _memory % up on the page, terminal with `whoami; hostname; date` while stress-ng runs_
 >
 > `![Karim - memory test](karim-mem.png)`
 
