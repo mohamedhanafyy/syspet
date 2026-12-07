@@ -1,16 +1,19 @@
 # SysPet - docker compose up, then open http://localhost:8080
+
+# Settings shared by collector, brain, guard and report ("<<: *base" copies
+# them in). Volumes are NOT here: a service's own "volumes:" list would
+# replace this one, not add to it, so each service lists all its mounts.
 x-base: &base
   build: .
   image: syspet-base:latest
+  # Never root. 1000 = first user on Ubuntu, so files in ./data are yours.
   user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
+  # The container cannot change its own files; scripts only write to /data
+  # and to /tmp (a small in-memory folder).
   read_only: true
   tmpfs:
     - /tmp
   restart: unless-stopped
-  volumes:
-    - ./config:/config:ro
-    - ./data:/data
-    - /etc/localtime:/etc/localtime:ro
 
 services:
   collector:
@@ -70,6 +73,7 @@ services:
       - /etc/localtime:/etc/localtime:ro
 
   web:
+    # busybox has a tiny web server (httpd); serves files, runs no code.
     image: busybox:stable
     user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
     read_only: true
