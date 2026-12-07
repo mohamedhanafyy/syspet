@@ -48,7 +48,7 @@ For each component: the options we considered, what we chose, and why.
 | Failed logins | journalctl, `/var/log/auth.log` | **auth.log, journalctl as fallback** | auth.log is a plain file we can mount read-only; journalctl is not in the container (it is used when the script runs on a host without auth.log). |
 | Reading only new lines | timestamps, line count, byte offset | **line count** | Easy to explain; a shrinking file = rotated, start again. |
 | Ports | `ss -tuln`, `netstat` | **`ss -tuln` + baseline file** | `netstat` is deprecated. Baseline saved in `data/guard/` so it survives restarts. |
-| Noisy ports | report all, ignore loopback, ignore ephemeral UDP | **ignore loopback + ephemeral UDP** | VS Code opens random 127.0.0.1 ports; client UDP sockets are not servers (bug 5). |
+| Noisy ports | report all, ignore loopback, ignore ephemeral UDP, allowlist known ports | **ignore loopback + ephemeral UDP + `GUARD_ALLOWED_PORTS`** | VS Code opens random 127.0.0.1 ports; client UDP sockets are not servers (bug 5); the desktop's wsdd (udp:3702) is a known service (bug 13). |
 | CPU hogs | `ps aux` %CPU, `top`, `/proc` deltas | **`ps aux --sort=-%cpu` + age ≥ 30 s + allowlist** | Required by the spec. %CPU is a lifetime average, so young processes are skipped (bug 8). |
 | Changed files | mtime, size, sha256 | **sha256sum + baseline** | mtime can be faked with `touch`; a hash cannot. After an alert the new hash is accepted, so each change alerts once. |
 | Host view | run on host, privileged container, `pid: host` + `network_mode: host` | **pid + network host, read-only mounts** | ps and ss need the host's view; nothing more. Still non-root, read-only, no extra capabilities. |

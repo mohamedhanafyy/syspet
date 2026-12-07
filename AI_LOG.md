@@ -21,7 +21,7 @@ bugs, commit in small steps, ask before sudo and before GitHub). Claude Code the
 3. **Ran every test on the VM**: idle baseline, the 3 stress experiments,
    each mood, all 4 guard checks, and screenshots of the page with headless
    Firefox to check the layout.
-4. **Debugged**: the 12 bugs in `evidence/bug-stories.md` all came up during
+4. **Debugged**: the 14 bugs in `evidence/bug-stories.md` all came up during
    these runs. For each one it read the actual error, tested a guess, and only
    then changed code (e.g. bug 9: checked cgroup limits, then `top`, then
    per-CPU `/proc/stat` before changing the CPU formula).
