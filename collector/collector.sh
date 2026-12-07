@@ -28,16 +28,25 @@ greater() {
 
 # ---------- sensors ----------
 
-# Prints "busy total" CPU jiffies since boot from the first line of /proc/stat.
-# CPU% needs TWO samples: these counters only ever grow, so usage is the
-# difference between two readings, not one reading.
+# Prints "idle wall": idle CPU time (all CPUs together) and the time since
+# boot, both in 1/100 s ("jiffies"). CPU% needs TWO samples: these counters
+# only ever grow, so usage is the difference between two readings.
+#
+# Why idle and not "busy / total" (the textbook formula)? On our VirtualBox
+# VM the kernel LOSES timer ticks on a busy vCPU: one core running "yes" for
+# 3 s logged 100 ticks instead of 300, so busy/total said 11% instead of 25%.
+# Idle time is measured exactly, so: CPU% = 1 - idle / (wall time x CPUs).
+# (Full story: evidence/bug-stories.md.)
 read_cpu() {
-    local label user nice system idle iowait irq softirq steal rest
-    read -r label user nice system idle iowait irq softirq steal rest < "$HOST_PROC/stat"
-    local idle_all=$((idle + iowait))
-    local total=$((user + nice + system + idle + iowait + irq + softirq + steal))
-    echo "$((total - idle_all)) $total"
+    local label user nice system idle iowait rest
+    read -r label user nice system idle iowait rest < "$HOST_PROC/stat"
+    local uptime rest2
+    read -r uptime rest2 < "$HOST_PROC/uptime"      # e.g. "1234.56 ..."
+    echo "$((idle + iowait)) ${uptime/./}"           # 1234.56 s -> 123456
 }
+
+# Number of CPUs = number of "cpu0", "cpu1", ... lines in /proc/stat.
+NCPU=$(grep -c '^cpu[0-9]' "$HOST_PROC/stat")
 
 # Prints "rx_bytes tx_bytes" summed over the real network cards.
 # We read /proc/1/net/dev (PID 1 = host init) instead of /proc/net/dev,
@@ -173,14 +182,19 @@ echo "collector: logging every ${LOG_INTERVAL}s to $HISTORY"
 
 while true; do
     # Two samples, 1 second apart, for CPU% and network speed.
-    read -r busy1 total1 <<< "$(read_cpu)"
+    read -r idle1 wall1 <<< "$(read_cpu)"
     read -r rx1 tx1 <<< "$(read_net)"
     sleep 1
-    read -r busy2 total2 <<< "$(read_cpu)"
+    read -r idle2 wall2 <<< "$(read_cpu)"
     read -r rx2 tx2 <<< "$(read_net)"
 
-    cpu=$(awk -v b=$((busy2 - busy1)) -v t=$((total2 - total1)) \
-        'BEGIN { if (t > 0) printf "%.1f", b * 100 / t; else print 0 }')
+    cpu=$(awk -v i=$((idle2 - idle1)) -v w=$((wall2 - wall1)) -v n="$NCPU" '
+        BEGIN {
+            if (w <= 0) { print 0; exit }
+            busy = 100 * (1 - i / (w * n))
+            if (busy < 0) busy = 0          # rounding when fully idle
+            printf "%.1f", busy
+        }')
     rx_kbps=$(awk -v d=$((rx2 - rx1)) 'BEGIN { printf "%.1f", d / 1024 }')
     tx_kbps=$(awk -v d=$((tx2 - tx1)) 'BEGIN { printf "%.1f", d / 1024 }')
     mem=$(read_mem)
