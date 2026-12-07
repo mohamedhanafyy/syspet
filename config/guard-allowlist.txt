@@ -22,6 +22,9 @@ gnome-shell
 Xorg
 Xwayland
 dockerd
+docker
+docker-compose
+docker-proxy
 containerd*
 snapd
 apt*
