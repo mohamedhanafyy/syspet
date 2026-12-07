@@ -151,13 +151,99 @@ async function refresh() {
   }
   try {
     drawPrediction(await getJSON("data/prediction.json"));
+    drawMemory(await getJSON("data/memory.json"));
   } catch (error) {
     // Brain not started yet: keep the "thinking" text.
   }
 }
 
-// Hook for the bonus features (sound); does nothing by default.
-function onMoodChange(oldMood, newMood) {}
+// ---------- bonus: memory and achievements (written by the brain) ----------
 
+function drawMemory(memory) {
+  if (memory.worst_day === "none yet") {
+    setText("memory", "Not enough history yet to have a bad day.");
+  } else {
+    setText("memory", "My worst day of the week is " + memory.worst_day +
+      ": " + memory.worst_day_bad_pct + "% of the time something was wrong. " +
+      memory.worst_day + "! " + memory.worst_day + "!");
+  }
+  const list = document.getElementById("achievements");
+  list.innerHTML = "";
+  for (const a of memory.achievements) {
+    const item = document.createElement("li");
+    item.className = a.earned ? "earned" : "locked";
+    item.textContent = (a.earned ? "[*] " : "[ ] ") + a.name + " - " + a.detail;
+    list.appendChild(item);
+  }
+}
+
+// ---------- bonus: sound when the mood changes ----------
+// Browsers only allow sound after the user clicks something, so sound is
+// off until the button is pressed. Each mood has its own two-note chirp,
+// made with the Web Audio API (built into the browser - no library).
+
+const CHIRPS = {
+  Happy: [880, 1175], Tired: [440, 330], Hungry: [660, 660],
+  Feverish: [990, 740], Scared: [1400, 1400], Worried: [523, 494],
+  Sleeping: [262, 196],
+};
+let audio = null;
+
+document.getElementById("sound-btn").addEventListener("click", () => {
+  if (audio === null) {
+    audio = new AudioContext();
+    setText("sound-btn", "Sound: on");
+    chirp("Happy");
+  } else {
+    audio.close();
+    audio = null;
+    setText("sound-btn", "Sound: off");
+  }
+});
+
+function chirp(mood) {
+  if (audio === null) return;
+  const notes = CHIRPS[mood] || CHIRPS.Happy;
+  notes.forEach((frequency, i) => {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = frequency;
+    const start = audio.currentTime + i * 0.18;
+    gain.gain.setValueAtTime(0.2, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);  // fade out
+    osc.connect(gain).connect(audio.destination);
+    osc.start(start);
+    osc.stop(start + 0.17);
+  });
+}
+
+function onMoodChange(oldMood, newMood) {
+  if (oldMood !== null) chirp(newMood);   // no chirp on the first page load
+}
+
+// ---------- bonus: react to the time of day ----------
+// Uses the clock of the person looking at the page.
+
+function updateTimeOfDay() {
+  const now = new Date();
+  const hour = now.getHours();
+  let part, note;
+  if (hour >= 5 && hour < 11) {
+    part = "morning"; note = "Good morning! Good morning! Time to work.";
+  } else if (hour >= 11 && hour < 17) {
+    part = "day"; note = "";
+  } else if (hour >= 17 && hour < 22) {
+    part = "evening"; note = "Evening already... evening already...";
+  } else {
+    part = "night"; note = "It's late. Sudo keeps one eye open for you.";
+  }
+  document.body.className = part;
+  setText("time-note", note);
+  setText("clock", now.toLocaleTimeString());
+}
+
+updateTimeOfDay();
+setInterval(updateTimeOfDay, 1000);
 refresh();
 setInterval(refresh, POLL_MS);

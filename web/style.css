@@ -66,7 +66,7 @@ main {
 }
 
 .pet-card {
-  grid-row: span 3;
+  grid-row: span 2;
   text-align: center;
   border-color: var(--mood);
   box-shadow: 0 0 30px -10px var(--mood);
@@ -79,7 +79,7 @@ main {
 /* Speech bubble with a little tail pointing down at the parrot. */
 .bubble {
   position: relative;
-  display: inline-block;
+  display: table;            /* own line, but only as wide as the text */
   margin: 16px auto 4px;
   padding: 10px 18px;
   max-width: 90%;
@@ -100,7 +100,7 @@ main {
 }
 
 .face {
-  display: inline-block;
+  display: table;            /* own line, centred by margin auto */
   text-align: left;
   margin: 10px auto;
   font-size: 1.15rem;
@@ -168,6 +168,7 @@ main {
 
 .achievements li { padding: 4px 0; }
 .achievements li.locked { color: var(--muted); opacity: 0.6; }
+.achievements li.earned { color: var(--mood); }
 .muted { color: var(--muted); }
 .report-link a { color: var(--mood); }
 
