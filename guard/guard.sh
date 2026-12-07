@@ -74,9 +74,19 @@ list_ports() {
                 127.*|\[::1\]*) continue ;;
             esac
         fi
+        # UDP sockets on a port the kernel hands out to CLIENTS (the
+        # ephemeral range, 32768-60999 on Linux) are programs talking out,
+        # e.g. a browser at login - not a server waiting for strangers.
+        port=${address##*:}
+        if [ "$proto" = "udp" ] && [ "$port" -ge "$EPHEMERAL_LOW" ]; then
+            continue
+        fi
         echo "$proto $address"
     done | sort -u
 }
+
+# First port of the client (ephemeral) range, e.g. "32768   60999" -> 32768.
+read -r EPHEMERAL_LOW EPHEMERAL_HIGH < /proc/sys/net/ipv4/ip_local_port_range
 
 declare -A ALERTED_PORT
 

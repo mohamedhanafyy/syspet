@@ -11,6 +11,10 @@ sort
 sha256sum
 
 # Desktop, editor and system services seen on our VM
+# (firefox: our own browser, it spikes when the desktop session starts)
+firefox
+Isolated Web Co
+Web Content
 node
 claude
 code*
