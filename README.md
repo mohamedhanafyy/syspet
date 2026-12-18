@@ -151,4 +151,4 @@ All 7 faces are in `web/faces.js`.
 
 - `DESIGN.md` - the 5 design choices and why
 - `evidence/stress-diary/` - our measurements; `evidence/bug-stories.md` - real bugs
-- Last-hour report: http://localhost:8080/data/report.html
+
