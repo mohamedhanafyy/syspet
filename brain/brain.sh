@@ -18,7 +18,7 @@ while true; do
         awk -v now="$(date +%s)" \
             -v window_min="$BRAIN_WINDOW_MINUTES" \
             -v horizon_min="$BRAIN_HORIZON_MINUTES" \
-            -v min_samples="$BRAIN_MIN_SAMPLES" \
+            -v min_sample="$BRAIN_MIN_SAMPLES" \
             -v tired_cpu="$TIRED_CPU_PCT" \
             -v tired_load="$TIRED_LOAD" \
             -v hungry_disk="$HUNGRY_DISK_FREE_PCT" \
