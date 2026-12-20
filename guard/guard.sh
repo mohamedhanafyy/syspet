@@ -144,6 +144,9 @@ check_processes() {
         # a CPU hog. Only judge processes alive for a while.
         age=$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')
         [ -n "$age" ] && [ "$age" -ge "$GUARD_MIN_AGE_SECONDS" ] || continue
+        # State Z = zombie: it already ended, so it cannot be using CPU now.
+        # ps still shows its old %CPU and adds " <defunct>" to its name.
+        [ "$(ps -o state= -p "$pid" 2>/dev/null)" = "Z" ] && continue
         # Process name as the kernel knows it (no path, max 15 characters).
         name=$(ps -o comm= -p "$pid" 2>/dev/null)
         [ -n "$name" ] || continue

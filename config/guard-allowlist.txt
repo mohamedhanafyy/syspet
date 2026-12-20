@@ -12,6 +12,8 @@ sha256sum
 
 # Desktop, editor and system services seen on our VM
 # (firefox: our own browser, it spikes when the desktop session starts)
+# (MainThread: the name Node.js gives its main thread, so it is the same trust
+#  as "node". On our VM it is the VS Code server, which spikes when it starts)
 firefox
 Isolated Web Co
 Web Content
@@ -21,6 +23,7 @@ RDD Process
 Utility Process
 Privileged Cont
 node
+MainThread
 claude
 code*
 gnome-shell

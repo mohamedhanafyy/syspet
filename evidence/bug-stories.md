@@ -315,3 +315,26 @@ added `0 - 1797632633` seconds to the total.
 (`NR > 1 && $1 + 0 > 0`). After the fix: `3.9 h fever-free so far`. In bug 14 we
 only cleaned the file and said there was nothing to fix in the code; that was
 wrong, because it can happen after any unclean power-off.
+
+## 16. VS Code and a dead process scared the pet (guard)
+
+**Error** (2026-12-20):
+```
+2026-12-20 11:36:23 | SECURITY | Unknown process using CPU: MainThread (pid 3959, 71.5%)
+2026-12-20 11:51:44 | SECURITY | Unknown process using CPU: yes <defunct> (pid 21034, 90.6%)
+```
+Both `node` and `yes` were already in the allowlist. `MainThread` had also
+alerted on 2026-12-07 and 2026-12-18.
+
+**What it really was:**
+- `ps` showed pid 3959 is the VS Code server, started 35 s before the alert.
+  It runs on Node.js, which names its main thread `MainThread`, so `ps` never
+  shows the name `node`.
+- `yes` was a zombie: it had been killed, but the test script that started it
+  had not collected it yet. For a zombie, `ps` still shows the old %CPU and adds
+  ` <defunct>` to the name, so the name no longer matched the allowlist.
+
+**Fix:** `MainThread` is in `config/guard-allowlist.txt` (the same trust as
+`node`), and `check_processes` skips processes in state `Z`. Retest: a busy
+Node.js program and a killed `yes` gave no alert; an unknown program called
+`sneaky` still did.
