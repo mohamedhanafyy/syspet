@@ -28,24 +28,6 @@ bugs, commit in small steps, ask before sudo and before GitHub). Claude Code the
 5. **Set the thresholds** from the measured numbers and wrote the docs.
 6. **Committed** in small steps, as Hanafy, with no AI trailer (his rule).
 
-## What the humans did
-
-- **Hanafy:** wrote the brief and the rules; chose the parrot; set up the VM,
-  Docker and GitHub CLI; found and turned off Hyper-V on the Windows host when
-  the AI reported the 10-minute VM freeze (bug 11); ran the sudo commands for
-  the changed-file test himself; reviewed the work as it went.
-- **Karim and Ahmed:** _(to fill in - e.g. reviewing your part, running the
-  stress diary on your own machine, drawing / adjusting faces, the live
-  explanation)_
-
-## Prompts that shaped the result
-
-- "Keep code as simple as possible - each member must explain their part line
-  by line." -> plain loops and ifs, comments that explain *why*.
-- "Never invent data, measurements or bugs." -> the stress diary and bug
-  stories only contain copied output; empty slots stay empty.
-- "Set the thresholds from the real numbers, with a comment on each." -> every
-  line in `config/thresholds.env` names the measurement it came from.
 
 ## What we checked ourselves
 
