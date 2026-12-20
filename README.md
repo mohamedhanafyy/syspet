@@ -88,12 +88,13 @@ measurement it came from.
  │ /etc/passwd, hosts.. │
  └──────────────────────┘
                                         report ◀──reads── history.csv, alerts.log
-                                          └──writes──▶ data/report.html
+                                          └──writes──▶ data/report.html, limits.json
 
    browser ──every 3 s──▶ web (busybox httpd :8080)
-                           serves web/  (index.html, style.css, app.js, faces.js)
-                           and data/    (current.json, alerts.log, prediction.json,
-                                         memory.json, report.html) read-only
+                           serves web/  (index.html, style.css, app.js, charts.js, faces.js)
+                           and data/    (current.json, history.csv, alerts.log,
+                                         prediction.json, memory.json, limits.json,
+                                         report.html) read-only
 ```
 
 All services share one folder, `./data` (gitignored). Nothing talks over the
@@ -107,7 +108,7 @@ write files. Only the guard gets `pid: host` and `network_mode: host`, because
 collector/   collector.sh, alerts.sh          - senses
 brain/       brain.sh, predict.awk, memory.awk - brain
 guard/       guard.sh                          - guard dog
-web/         index.html, style.css, app.js, faces.js, report.sh - face
+web/         index.html, style.css, app.js, charts.js, faces.js, report.sh - face
 config/      thresholds.env, guard-allowlist.txt
 data/        runtime output (gitignored)
 evidence/    stress-diary/, bug-stories.md, decisions.md

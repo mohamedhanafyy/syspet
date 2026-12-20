@@ -56,6 +56,10 @@ main {
   gap: 18px;
   padding: 0 28px 20px;
 }
+/* Each column stacks its cards; the last card grows to fill the space. */
+.column { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.column .card:last-child { flex: 1; }
+.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 40px; }
 
 .card {
   background: var(--card);
@@ -66,7 +70,6 @@ main {
 }
 
 .pet-card {
-  grid-row: span 2;
   text-align: center;
   border-color: var(--mood);
   box-shadow: 0 0 30px -10px var(--mood);
@@ -130,6 +133,19 @@ main {
 .face.mood-Scared   { animation: ruffle 0.15s linear infinite; }
 .face.mood-Sleeping { animation: breathe 7s ease-in-out infinite; opacity: 0.8; }
 
+/* One hop when the mood changes. */
+.hop .face { animation: hop 0.8s ease-out; }
+@keyframes hop {
+  0%, 60%, 100% { transform: translateY(0); }
+  30%           { transform: translateY(-16px); }
+  80%           { transform: translateY(-5px); }
+}
+
+/* People who asked their system for less movement get a still parrot. */
+@media (prefers-reduced-motion: reduce) {
+  .face, .hop .face { animation: none !important; }
+}
+
 .mood-tag {
   display: inline-block;
   padding: 2px 12px;
@@ -144,13 +160,37 @@ main {
 .hidden { display: none; }
 
 .vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
-.vital .label { display: block; font-size: 0.8rem; color: var(--muted); }
-.vital .value { font-size: 1.4rem; font-family: monospace; }
-.vital .value.small { font-size: 0.95rem; }
-.bar { height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; margin-top: 4px; }
-.bar div { height: 100%; width: 0; border-radius: 3px; background: var(--mood); transition: width 1s; }
+.vital .label { display: block; font-size: 0.95rem; color: var(--muted); }
+.vital .value { font-size: 1.6rem; font-family: monospace; }
+.vital .value.small { font-size: 1.05rem; }
+.bar { position: relative; height: 8px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; margin-top: 4px; }
+.bar div { height: 100%; width: 0; border-radius: 3px; background: #7CFC8A; transition: width 1s; }
+.bar div.over { background: #FF6B6B; }
+.mark { position: absolute; top: -4px; width: 2px; height: 16px; background: #fff; }
+.mark:not([style]) { display: none; }     /* limits.json not loaded yet */
+.limit-text { font-size: 0.85rem; color: var(--muted); }
 
-.prediction p { margin: 10px 0 0; line-height: 1.4; }
+/* Charts: a solid dark background, so the colours read the same all day. */
+.chart { display: block; width: 100%; background: #13262d; border-radius: 10px; }
+/* The dark outline keeps a label readable where a grid line crosses it. */
+.chart text { fill: #b9c9cd; font-size: 13px; stroke: #13262d; stroke-width: 4px; paint-order: stroke; }
+.grid { stroke: #2c4a52; stroke-width: 1; }
+.series { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.limit-line { stroke: #b9c9cd; stroke-width: 1; stroke-dasharray: 6 5; }
+.crosshair { stroke: #fff; stroke-width: 1; }
+.timeline { height: 30px; border-radius: 4px; }
+.timeline-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.85rem; margin: 4px 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 10px; }
+.key::before {
+  content: "";
+  display: inline-block;
+  width: 12px; height: 12px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--key);
+}
+
+.prediction p { font-size: 1.1rem; margin: 10px 0 0; line-height: 1.4; }
 
 .alerts, .achievements { list-style: none; padding: 0; margin: 0; }
 .alerts li {
@@ -160,7 +200,7 @@ main {
   background: rgba(0, 0, 0, 0.18);
   border-radius: 4px;
   font-family: monospace;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 .alerts li.WARNING  { border-color: #FFB347; }
 .alerts li.SECURITY { border-color: #C77DFF; }
@@ -175,6 +215,5 @@ main {
 footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 10px 0 20px; }
 
 @media (max-width: 800px) {
-  main { grid-template-columns: 1fr; }
-  .pet-card { grid-row: auto; }
+  main, .wide { grid-template-columns: 1fr; }
 }

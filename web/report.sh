@@ -3,11 +3,28 @@
 # (data/report.html) with a summary table, a mood table, an inline SVG chart
 # and the alerts of that hour. Runs once; the "report" service repeats it.
 #
-# Run by hand on the host:  DATA_DIR=./data bash web/report.sh
+# Also writes data/limits.json: the limits from thresholds.env, so the web page
+# can draw them without having its own copy of the numbers.
+#
+# Run by hand on the host:
+#   CONFIG=config/thresholds.env DATA_DIR=./data bash web/report.sh
+
+CONFIG=${CONFIG:-/config/thresholds.env}
+source "$CONFIG"
 
 DATA_DIR=${DATA_DIR:-/data}
 HISTORY="$DATA_DIR/history.csv"
 OUT="$DATA_DIR/report.html"
+
+# Temp file + rename, so the page never reads a half-written file.
+cat > "$DATA_DIR/limits.json.tmp" <<JSON
+{
+  "tired_cpu": $TIRED_CPU_PCT,
+  "mem_warn": $MEM_WARN_PCT,
+  "hungry_disk": $HUNGRY_DISK_FREE_PCT
+}
+JSON
+mv "$DATA_DIR/limits.json.tmp" "$DATA_DIR/limits.json"
 
 if [ ! -s "$HISTORY" ]; then
     echo "report: no history yet" >&2

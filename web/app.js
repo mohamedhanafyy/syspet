@@ -5,6 +5,7 @@ const POLL_MS = 3000;
 
 let lastMood = null;      // to notice mood changes
 let sentenceIndex = 0;    // to rotate through a mood's sentences
+let limits = null;        // from limits.json (written from thresholds.env)
 
 // Fetch helpers. "no-store" stops the browser from showing a cached file -
 // these files change every few seconds.
@@ -27,6 +28,13 @@ function setText(id, text) {
 function setBar(id, percent) {
   const clamped = Math.max(0, Math.min(100, percent));
   document.getElementById(id).style.width = clamped + "%";
+}
+
+// A small mark on the bar where the limit is. The bar turns red past it.
+function setLimit(name, limit, isOver, text) {
+  document.getElementById(name + "-mark").style.left = limit + "%";
+  document.getElementById(name + "-bar").classList.toggle("over", isOver);
+  setText(name + "-limit", text);
 }
 
 // Parrots repeat things: "CPU high: 91.2%" -> "CPU high! CPU high! Squawk!"
@@ -82,6 +90,14 @@ function drawVitals(current) {
   setBar("mem-bar", current.mem_pct);
   setText("disk", current.disk_free_pct.toFixed(1) + "%");
   setBar("disk-bar", current.disk_free_pct);
+  if (limits) {
+    setLimit("cpu", limits.tired_cpu, current.cpu_pct > limits.tired_cpu,
+      "Tired above " + limits.tired_cpu + "%");
+    setLimit("mem", limits.mem_warn, current.mem_pct > limits.mem_warn,
+      "Alert above " + limits.mem_warn + "%");
+    setLimit("disk", limits.hungry_disk, current.disk_free_pct < limits.hungry_disk,
+      "Hungry below " + limits.hungry_disk + "%");
+  }
   setText("load", current.load1.toFixed(2));
   setText("net", current.net_rx_kbps + " / " + current.net_tx_kbps + " KB/s");
   setText("temp", current.temp_c === null ? "no sensor" : current.temp_c + " C");
@@ -141,11 +157,17 @@ function drawPrediction(prediction) {
 
 async function refresh() {
   try {
+    limits = await getJSON("data/limits.json");
+  } catch (error) {
+    // Not written yet: the page works without the limit marks.
+  }
+  try {
     const alerts = parseAlerts(await getText("data/alerts.log"));
     drawAlerts(alerts);
     const current = await getJSON("data/current.json");
     drawVitals(current);
     drawPet(current, alerts[alerts.length - 1]);
+    await drawCharts(current, limits);
   } catch (error) {
     setText("speech", "Squawk? No data yet... no data yet...");
   }
@@ -219,8 +241,25 @@ function chirp(mood) {
 }
 
 function onMoodChange(oldMood, newMood) {
-  if (oldMood !== null) chirp(newMood);   // no chirp on the first page load
+  if (oldMood === null) return;           // nothing on the first page load
+  chirp(newMood);
+  // Sudo hops once (the animation is in style.css).
+  const card = document.querySelector(".pet-card");
+  card.classList.add("hop");
+  setTimeout(() => card.classList.remove("hop"), 800);
 }
+
+// ---------- bonus: blinking ----------
+// Every 4 seconds, swap open eyes ("^   ^", "o   o", "@   @") for closed
+// ones ("-   -") for a moment. Scared is not in the list: it stares.
+
+setInterval(() => {
+  const face = FACES[lastMood];
+  if (!face || lastMood === "Scared") return;
+  const faceEl = document.getElementById("face");
+  faceEl.textContent = face.art.replace(/([\^o@])   \1/, "-   -");
+  setTimeout(() => { faceEl.textContent = FACES[lastMood].art; }, 160);
+}, 4000);
 
 // ---------- bonus: react to the time of day ----------
 // Uses the clock of the person looking at the page.
