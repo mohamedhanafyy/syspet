@@ -297,3 +297,21 @@ do that, so the pet's moods were never affected.
 **Fix:** with the collector and guard stopped, `tr -d '\000'` on both files
 (same number of lines before and after; no real data touched). Nothing to fix
 in the code.
+
+## 15. "-499338.6 h fever-free" on the page (brain)
+
+**Error** (seen on the page 2026-12-20 11:45), in the achievements:
+```
+[ ] 24 hours without a fever - -499338.6 h fever-free so far
+```
+
+**What it really was:** line 3165 of history.csv started with 285 NUL bytes, the
+same damage as bug 14. The journal of that session stops at 2026-12-19 00:23:56
+with no shutdown messages: the VM was powered off uncleanly again. awk reads
+NUL bytes + a number as 0, so `memory.awk` took that row's time as 1970 and
+added `0 - 1797632633` seconds to the total.
+
+**Fix:** `memory.awk` now skips rows whose time is not above 0
+(`NR > 1 && $1 + 0 > 0`). After the fix: `3.9 h fever-free so far`. In bug 14 we
+only cleaned the file and said there was nothing to fix in the code; that was
+wrong, because it can happen after any unclean power-off.

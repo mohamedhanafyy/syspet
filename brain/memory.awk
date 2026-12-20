@@ -8,7 +8,9 @@
 
 BEGIN { FS = "," }
 
-NR > 1 {
+# "$1 + 0 > 0" skips damaged rows: after an unclean power-off a row can start
+# with NUL bytes, and awk reads such a time as 0 (bug 15).
+NR > 1 && $1 + 0 > 0 {
     n++
     epoch = $1 + 0
     mood = $12
