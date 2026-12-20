@@ -42,15 +42,17 @@ the highest "normal" value and the lowest "stressed" value**.
 |---|---|---|---|
 | TIRED_CPU_PCT | max 6.6 % | one core busy: min 25.7 % | **20** |
 | MEM_WARN_PCT | max 36.1 % | stress-ng peak 55.7 % | **50** |
-| HUNGRY_DISK_FREE_PCT | 61.6 % | with 1 GB file: 59.1 % | **60.5** |
+| HUNGRY_DISK_FREE_PCT | 59.1 % (2026-12-20) | with 1 GB file: 56.6 % | **57.5** |
 | FEVER_ZOMBIES | 0, with 1-zombie blips | test: 3 | **3** |
 | NET_BUSY_KBPS | max 1419 KB/s | download: up to 2577 KB/s | **2000** |
 | SLEEP_CPU_PCT | max 6.6 % | - | **8** |
 | TIRED_LOAD | max 0.44 | never above 0.96 | **4.0** (= number of vCPUs) |
 
 Two honest notes:
-- **Disk:** on a 40 GB disk, 1 GB is only 2.5 points, so 60.5 % is a demo value.
-  On a real machine we would use ~10 %.
+- **Disk:** on a 40 GB disk, 1 GB is only 2.5 points, so 57.5 % is a demo value.
+  On a real machine we would use ~10 %. The first limit was 60.5 % (idle was
+  61.6 % on 2026-12-07); the disk filled up over two weeks and the pet was
+  always Hungry, so we measured again.
 - **Temperature (FEVER_TEMP_C=80):** not measurable on our VM (no sensor), so
   it is a common "too hot" value for desktop CPUs, used only where a sensor exists.
 
