@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SysPet brain - every BRAIN_INTERVAL seconds, read history.csv and write
-# prediction.json. All the maths is in predict.awk; this loop only feeds it.
+# prediction.json. All the maths is in predict.awk; this loop only feeds it
 
 CONFIG=${CONFIG:-/config/thresholds.env}
 DATA_DIR=${DATA_DIR:-/data}
