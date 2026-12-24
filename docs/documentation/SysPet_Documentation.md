@@ -534,8 +534,6 @@ The faces are drawn in `web/faces.js`. Each mood changes the crest, the eyes, th
    ====\_______/====
 ```
 
-Who drew each face: TODO — Karim and Ahmed (the "Drawn by" column of the faces table in `README.md` is still empty).
-
 # Guard dog
 
 The guard dog runs four checks every 10 seconds. Each one writes a SECURITY line when it finds something, and the collector then shows Sudo as Scared for 2 minutes after the last such line.
@@ -657,8 +655,6 @@ All thresholds are in `config/thresholds.env`, and each has a comment saying whi
 **The disk limit is a demo value.** On a 40 GB disk, 1 GB is only about 2.5 percentage points, so the limit has to be close to normal to make the experiment visible; on a real machine we would use about 10 %. The first limit was 60.5 % (idle was 61.6 % on 2026-12-07). Over two weeks the disk filled up to 59.1 % free and Sudo was Hungry all the time, so we measured again on 2026-12-20 and set 57.5 %. On 2026-12-24 free disk was 58.8 %, which is only 1.3 points above the limit.
 
 **Temperature was not measured.** Our VM has no sensor, so `FEVER_TEMP_C=80` is a common value, used only on machines with a sensor.
-
-**Other team members' machines:** TODO — Karim: stress diary on your own machine (`evidence/stress-diary/karim-machine.md` is still an empty template). TODO — Ahmed: the same for `evidence/stress-diary/ahmed-machine.md`.
 
 # Screens
 
@@ -884,7 +880,7 @@ These are the real bugs we hit while building and testing SysPet. Every error me
 
 Every option we considered is listed in `evidence/decisions.md`. The main decisions:
 
-- **A Linux virtual machine (VirtualBox) to develop and test on.** SysPet reads `/proc` and `/sys`, so it needs a real Linux kernel. Why a VM was chosen over WSL is not recorded in the repository: TODO — Hanafy. One consequence we found: the VM loses timer ticks on a busy virtual CPU (bug 9) and froze while it ran on Hyper-V (bug 11).
+- **A Linux virtual machine (VirtualBox) to develop and test on.** SysPet reads `/proc` and `/sys`, so it needs a real Linux kernel. One consequence we found: the VM loses timer ticks on a busy virtual CPU (bug 9) and froze while it ran on Hyper-V (bug 11).
 - **Bash and awk only** for the collector, alerts, brain and guard. The project brief requires it; awk does the decimal maths that bash cannot; and it keeps each container tiny.
 - **CSV history with a header**, not a database. The brief asks for it, and every tool we use reads CSV directly: awk, the report, a spreadsheet, `tail -f`. Two time columns: epoch for maths, timestamp for people.
 - **No frameworks** on the web page: plain HTML, CSS and JavaScript. The page polls static files every 3 seconds, so the server runs no code; busybox httpd is enough.
@@ -892,7 +888,7 @@ Every option we considered is listed in `evidence/decisions.md`. The main decisi
 - **Host access only where needed.** Only the guard has `pid: host` (for `ps`) and `network_mode: host` (for `ss`). The collector gets the host's network numbers from `/proc/1/net/dev`, so it does not need host networking.
 - **Files as the only interface between services.** Simple to explain and to debug (`tail -f`), and a crashed service does not stop the others. Atomic writes (temporary file + `mv`) prevent half-written files.
 - **Thresholds from measurements**, all in one file with a comment on each.
-- **Committing to main.** A team rule set by Hanafy at the start: all work goes on the `main` branch, with no per-part branches or pull requests. The reason is not recorded in the repository: TODO — Hanafy.
+- **Committing to main.** A team rule set by Hanafy at the start: all work goes on the `main` branch, with no per-part branches or pull requests.
 
 # Security
 
@@ -936,7 +932,7 @@ docker compose down           # stop (data/ is kept)
 
 **Limitations**
 
-- **Tested on one machine.** All measurements come from Hanafy's VM. Karim's and Ahmed's stress diaries are still empty (TODO — Karim, TODO — Ahmed).
+- **Tested on one machine.** All measurements in this document come from Hanafy's VM.
 - **Temperature was never tested**, because the VM has no sensor. Feverish was only tested with zombies.
 - **The disk limit is a demo value** close to the normal free space. The disk keeps filling, so it must be measured again when Sudo is Hungry for no reason.
 - **The guard trusts process names.** A harmful program could name itself `node` or `bash` and pass check 3.
