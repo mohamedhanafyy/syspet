@@ -1,0 +1,44 @@
+// SysPet architecture. Render: dot -Tpng -Gdpi=150 architecture.dot -o architecture.png
+digraph syspet {
+  rankdir=TB; nodesep=0.3; ranksep=0.55;
+  node [fontname="Liberation Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#5a6b70"];
+  edge [fontname="Liberation Sans", fontsize=9, color="#5a6b70"];
+
+  subgraph cluster_host {
+    label="Host (Ubuntu VM) - mounted read-only"; fontname="Liberation Sans"; fontsize=11;
+    style="rounded,filled"; fillcolor="#eef3f4"; color="#9fb3b8";
+    proc [label="/proc, /sys\n/etc/hostname"];
+    hostview [label="host processes (ps)\nhost ports (ss)\n/var/log/auth.log\n/etc/passwd, group,\nhosts, sshd_config"];
+  }
+
+  subgraph cluster_compose {
+    label="Docker Compose - 5 services, non-root, read-only root file system"; fontname="Liberation Sans"; fontsize=11;
+    style="rounded"; color="#9fb3b8";
+    collector [label="collector\n(senses, every 5 s)", fillcolor="#dff5e3"];
+    brain     [label="brain\n(every 15 s)", fillcolor="#dcebfa"];
+    guard     [label="guard dog\n(every 10 s)\npid: host, network_mode: host", fillcolor="#efe3fb"];
+    report    [label="report\n(every 60 s)", fillcolor="#fdf3d6"];
+    web       [label="web\nbusybox httpd :8080", fillcolor="#fde2d6"];
+
+    subgraph cluster_data {
+      label="shared folder ./data (bind mount)"; fontname="Liberation Sans"; fontsize=11;
+      style="rounded,filled"; fillcolor="#f7f7f2"; color="#b9b98f";
+      node [shape=note, fillcolor="#ffffff"];
+      history [label="history.csv"]; current [label="current.json"]; alerts [label="alerts.log"];
+      prediction [label="prediction.json"]; memory [label="memory.json"];
+      reporthtml [label="report.html\nlimits.json"]; baselines [label="guard/*.baseline"];
+    }
+  }
+  browser [label="browser\n(polls every 3 s)", shape=box, fillcolor="#ffffff"];
+
+  proc -> collector;
+  hostview -> guard;
+  collector -> history; collector -> current; collector -> alerts [label="WARNING / INFO"];
+  history -> brain; brain -> prediction; brain -> memory;
+  prediction -> collector [label="Worried", style=dashed, constraint=false];
+  guard -> alerts [label="SECURITY"]; guard -> baselines;
+  alerts -> collector [label="Scared", style=dashed, constraint=false];
+  history -> report; alerts -> report; report -> reporthtml;
+  web -> browser [label="serves web/ + data/ (read-only)"];
+  {current alerts prediction memory reporthtml history} -> web [style=dotted, arrowhead=none];
+}
