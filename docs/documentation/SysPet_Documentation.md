@@ -407,14 +407,14 @@ The guard is the only service with a view of the host, and the compose file says
       - "4"
 ```
 
-The full `docker-compose.yml` is in the appendix.
+The full `docker-compose.yml` is in the root of the repository.
 
 # Moods
 
 The collector checks the rules **from top to bottom**, and the first one that matches wins. Danger comes first, then problems happening now, then problems in the future, then rest. Example: if the CPU is at 50 % and someone changed `/etc/hosts`, both Tired and Scared are true, and Sudo is Scared.
 
-| Order | Mood | Rule | Value in thresholds.env | How the value was chosen |
-|---|---|---|---|---|
+| # | Mood | Rule | Value in thresholds.env | How the value was chosen |
+|--|----|----------|------|------------|
 | 1 | Scared | A SECURITY line in the last `SCARED_HOLD_SECONDS` | 120 s | Long enough to see on the page (40 page refreshes), short enough that Sudo calms down by himself |
 | 2 | Feverish | Temperature ≥ `FEVER_TEMP_C`; with no sensor, zombies ≥ `FEVER_ZOMBIES` | 80 °C; 3 zombies | 80 °C could not be measured (no sensor) and is a common "too hot" value. Zombies: 0 when idle, with single-zombie blips during normal use, so 3 ignores the blips |
 | 3 | Hungry | Free disk < `HUNGRY_DISK_FREE_PCT` | 57.5 % | Re-measured on 2026-12-20: idle 59.1 %, with a 1 GB file 56.6 %; the limit is between them |
@@ -711,10 +711,10 @@ Each mood and each guard check was triggered for real. Times are the VM's local 
 
 # Bugs
 
-These are the real bugs we hit while building and testing SysPet. Every error message is copied from the terminal, the container logs, `history.csv` or the kernel log; the full stories are in `evidence/bug-stories.md`. The commit is the one that contains the fix.
+These are the real bugs we hit while building and testing SysPet. Every error message is copied from the terminal, the container logs, `history.csv` or the kernel log; the full stories of all 16 are in `evidence/bug-stories.md`. The commit is the one that contains the fix. After the table, the five bugs that taught us the most are told in detail.
 
 | # | Bug | Part | Commit |
-|---|---|---|---|
+|--|--------------|------|-----|
 | 1 | The web container could not start: "read-only file system" | Ahmed (face) | 474a86f |
 | 2 | exec: "httpd": executable file not found | Ahmed (face) | 7ff676e |
 | 3 | The brain predicted "Tired" on an idle machine | Hanafy (brain) | f7e2602 (60), 4e0a1cc (48) |
@@ -732,24 +732,6 @@ These are the real bugs we hit while building and testing SysPet. Every error me
 | 15 | "-499338.6 h fever-free" on the page | Hanafy (brain) | 41e1fb5 |
 | 16 | VS Code and a dead process scared the pet | Hanafy (guard) | 7ae8050 |
 
-## Bug 1: The web container could not start: "read-only file system"
-
-*Part: Ahmed (face). Fix commit: 474a86f.*
-
-- **Symptom:** `docker compose up` failed: `make mountpoint "/www/data": ... read-only file system`.
-- **How we found it:** The error message on the first start (2026-12-06 04:21).
-- **Root cause:** The web container is read-only and `./web` is mounted at `/www`. To mount `./data` at `/www/data`, Docker must first create the empty folder `/www/data` inside a read-only file system.
-- **Fix:** The mount point exists in the repository: `web/data/.gitkeep`.
-
-## Bug 2: `exec: "httpd": executable file not found`
-
-*Part: Ahmed (face). Fix commit: 7ff676e.*
-
-- **Symptom:** The web container exited at once.
-- **How we found it:** The error message (2026-12-06 04:22).
-- **Root cause:** We used `alpine:3`, assuming its busybox has `httpd`. Alpine moved `httpd` to the separate `busybox-extras` package.
-- **Fix:** Use the official `busybox:stable` image, which has `httpd`.
-
 ## Bug 3: The brain predicted "Tired" on an idle machine
 
 *Part: Hanafy (brain). Fix commit: f7e2602 (60), 4e0a1cc (48).*
@@ -759,51 +741,6 @@ These are the real bugs we hit while building and testing SysPet. Every error me
 - **Root cause:** Only 13 samples (1 minute). The CPU blip of Docker starting the containers became a steep line, and a steep line extrapolated 30 minutes crosses any limit.
 - **Fix:** `BRAIN_MIN_SAMPLES` 12 → 60, later 48 with the 5-minute window: the brain says "Still learning" until it has minutes of evidence.
 
-## Bug 4: The zombie column was sometimes empty
-
-*Part: Karim (senses). Fix commit: bc68529.*
-
-- **Symptom:** `history.csv` lines with an empty zombies field, and the alert "Fever gone:  zombie process(es)" (2026-12-07 20:51, after a reboot).
-- **How we found it:** Reproduced inside the container: `awk: fatal: cannot open file /host/proc/7888/stat`.
-- **Root cause:** Bash expands `/host/proc/[0-9]*/stat` into about 280 file names first. If a process exits before awk reaches its file, gawk stops with a fatal error and never prints its result.
-- **Fix:** `cat ... 2>/dev/null | awk`: `cat` skips a missing file and goes on.
-
-## Bug 5: After a reboot the guard barked at about 10 random UDP ports
-
-*Part: Hanafy (guard). Fix commit: 71da743.*
-
-- **Symptom:** `New listening port: udp 0.0.0.0:48940` (SECURITY), and more (2026-12-07 20:51).
-- **How we found it:** A minute later `ss -tulnp` no longer showed any of them.
-- **Root cause:** All were in 32768–60999, the range the kernel gives to client sockets (programs talking out), not servers.
-- **Fix:** Ignore UDP ports at or above the start of `/proc/sys/net/ipv4/ip_local_port_range`.
-
-## Bug 6: The guard barked at our own browser and docker CLI
-
-*Part: Hanafy (guard). Fix commit: 71da743, 8b547c6.*
-
-- **Symptom:** `Unknown process using CPU: firefox (pid 5382, 71.2%)`, `docker-compose (pid 8160, 194%)` (2026-12-07).
-- **How we found it:** Reading the alerts: these were our own programs.
-- **Root cause:** The allowlist was incomplete.
-- **Fix:** Firefox and its helpers, `docker`, `docker-compose` and `docker-proxy` added to `config/guard-allowlist.txt`.
-
-## Bug 7: "24 hours without a fever" after 10 minutes of data
-
-*Part: Hanafy (brain, bonus). Fix commit: 6a0e9e7 (fixed before the feature was first committed).*
-
-- **Symptom:** `memory.json` said "40.4 h fever-free so far" (2026-12-07 20:56).
-- **How we found it:** We had only about 10 minutes of real history at that time.
-- **Root cause:** Fever-free time was "last sample - first sample", and the VM had been switched off for about 40 hours in between.
-- **Fix:** Add up only gaps of 60 s or less between samples. Result: "0.1 h fever-free so far".
-
-## Bug 8: Every new program looked like a CPU hog
-
-*Part: Hanafy (guard). Fix commit: d67d740.*
-
-- **Symptom:** `snap-update-ns (pid 14019, 122%)`, `depmod (pid 14237, 53.8%)`, `WebExtensions (pid 16119, 50.7%)` (2026-12-07 20:57–20:59).
-- **How we found it:** At first we thought the allowlist was too short again.
-- **Root cause:** `ps` %CPU is CPU time divided by the time the process has been alive, so a 1-second-old program that used 1 second of CPU shows 100 %.
-- **Fix:** Only judge processes alive for at least `GUARD_MIN_AGE_SECONDS` (30 s).
-
 ## Bug 9: `yes` used a full core, but SysPet said 8 % CPU (VM timer ticks)
 
 *Part: Karim (senses). Fix commit: 2d4cbdb.*
@@ -812,15 +749,6 @@ These are the real bugs we hit while building and testing SysPet. Every error me
 - **How we found it:** `top` showed `yes` at 99.4 %. No cgroup CPU limit was set. Per-CPU `/proc/stat` over 3 seconds showed only 100 ticks on the busy CPU instead of 300.
 - **Root cause:** The VirtualBox guest loses timer ticks on a busy virtual CPU, so busy time is under-counted. Idle time is still measured exactly.
 - **Fix:** `CPU % = 100 × (1 - idle_delta / (uptime_delta × CPUs))`, with `/proc/uptime`. Test: `yes` → 26–32 %, idle → 1–2 %. After Hyper-V was turned off the busy CPU still logged only 226 of 300 ticks, so the formula was kept.
-
-## Bug 10: The kernel log filled with AppArmor "DENIED ptrace"
-
-*Part: Karim (senses). Fix commit: 81079a3.*
-
-- **Symptom:** `apparmor="DENIED" operation="ptrace" ... comm="cat"`, 270 lines in 3 minutes (2026-12-07 21:26).
-- **How we found it:** `journalctl -k`. The zombie count itself was right.
-- **Root cause:** Reading another user's `/proc/PID/stat` makes the kernel check ptrace permission for a few private fields. Docker's AppArmor profile says no, and logs each no.
-- **Fix:** Read the `State:` line of `/proc/PID/status` instead: 0 denials from the collector. The guard's `ps` still causes about 110 lines per 2 minutes, which we accept.
 
 ## Bug 11: The whole VM froze for 10 minutes during the CPU test
 
@@ -839,33 +767,6 @@ These are the real bugs we hit while building and testing SysPet. Every error me
 - **How we found it:** Replaying the brain on the recorded history with three window sizes.
 - **Root cause:** (a) The replay tool also read rows after the replay time: fixed with `$1 <= now`. (b) The 10-minute window still held the 29 % spike of a test 6 minutes earlier, so the line through "high, low, slowly rising" was almost flat.
 - **Fix:** `BRAIN_WINDOW_MINUTES=5`: 18/21 detections and 0/20 false alarms (10 minutes: 4/21 and 5/20). Live retest: Worried after 90 s of ramp.
-
-## Bug 13: Opening the Files app scared the pet
-
-*Part: Hanafy (guard). Fix commit: 9b4d643.*
-
-- **Symptom:** 16 alerts in 20 s like `New listening port: udp [ff02::c]%veth9ccb30f:3702` (2026-12-07 23:44).
-- **How we found it:** `ss -tulnp` showed one program on port 3702 on every interface: `wsdd`, started by GNOME when the Files app was opened.
-- **Root cause:** A real new listener, but a harmless, known one.
-- **Fix:** `GUARD_ALLOWED_PORTS="udp:3702"` in `thresholds.env`.
-
-## Bug 14: Zero bytes in history.csv and alerts.log after a hard reset
-
-*Part: environment. Fix commit: – (data cleaned by hand).*
-
-- **Symptom:** `file data/alerts.log` said "data"; `grep` printed nothing for lines visible with `tail`; `cat -A` showed lines starting with NUL bytes (found 2026-12-07 23:45).
-- **How we found it:** `cat -A` on both files.
-- **Root cause:** The VM was hard-reset while Hyper-V was being turned off. After an unclean power-off, ext4 can leave the end of a file that was being written filled with zeros.
-- **Fix:** With the collector and guard stopped, `tr -d '\000'` on both files (same number of lines before and after). No code change at that time (see bug 15).
-
-## Bug 15: "-499338.6 h fever-free" on the page
-
-*Part: Hanafy (brain). Fix commit: 41e1fb5.*
-
-- **Symptom:** The achievements said "-499338.6 h fever-free so far" (2026-12-20 11:45).
-- **How we found it:** Line 3165 of history.csv started with 285 NUL bytes; the journal of that session stopped with no shutdown messages.
-- **Root cause:** Another unclean power-off. awk reads NUL bytes + a number as 0, so the row's time was 1970.
-- **Fix:** `memory.awk` skips rows whose time is not above 0. Result: "3.9 h fever-free so far".
 
 ## Bug 16: VS Code and a dead process scared the pet
 
@@ -953,207 +854,9 @@ docker compose down           # stop (data/ is kept)
 
 # Appendix
 
-## A. config/thresholds.env
+The full `config/thresholds.env` and `docker-compose.yml` are in the repository; the important parts are quoted in chapters 3 and 6.
 
-```
-# SysPet configuration - every threshold and interval lives here.
-# Sourced by bash (collector, brain, guard, report): KEY=VALUE, no spaces
-# around "=". Change a value, then: docker compose restart
-#
-# All numbers below were MEASURED on Hanafy's VM (VirtualBox, Ubuntu 26.04,
-# 4 vCPU, 5.4 GB RAM, 40 GB disk) on 2026-12-07, after Hyper-V was turned off:
-#   idle baseline  22:16:44-22:21:44  (59 samples)
-#   CPU  yes       22:21:44-22:23:44
-#   disk fallocate 22:25:44-22:26:44
-#   mem  stress-ng 22:27:44-22:29:44
-# Full numbers: evidence/stress-diary/hanafy-vm.md
-
-# ---------- collector ----------
-
-# One history line every 5 s: fine enough to see a 2-minute stress test as
-# ~24 points, small enough to keep history.csv tiny (~1.5 MB per day).
-LOG_INTERVAL=5
-
-# Tired (CPU): idle max was 6.6 %, ONE busy core ("yes") gave 25.7-38.2 %.
-# 20 sits between: 3x above the idle peak, below the weakest stress sample.
-TIRED_CPU_PCT=20
-
-# Tired (load): never above 0.96 in any experiment (load1 lags; 2 min of
-# "yes" only reached 0.88). Set to the number of vCPUs (4): above it,
-# processes are queueing for a CPU - a backup signal, e.g. for heavy I/O.
-TIRED_LOAD=4.0
-
-# Memory alert: idle 33.3-36.1 % used, stress-ng --vm-bytes 75% peaked at
-# 55.7 % (stress-ng takes 75 % of FREE memory, not of all RAM). 50 is clearly
-# above idle and is crossed by the memory test.
-MEM_WARN_PCT=50
-
-# Hungry: re-measured 2026-12-20. Idle free disk is 59.1 %; with the 1 GB file
-# it falls to 56.6 %. The limit must sit between them: 57.5 = 1.6 points
-# (~640 MB) below normal. It was 60.5 (from 61.6 % idle on 2026-12-07), but the
-# disk slowly filled up and Sudo was Hungry all the time. If that happens
-# again, re-measure. On a real machine we would use ~10 %; this value exists to
-# make the experiment visible.
-HUNGRY_DISK_FREE_PCT=57.5
-
-# Feverish, real temperature: our VM has no sensor (no thermal_zone, no
-# lm-sensors), so this was NOT measurable here. 80 C is a common "too hot"
-# point for desktop CPUs; used only on a machine with a sensor.
-FEVER_TEMP_C=80
-
-# Feverish, extra metric (used when temperature is NA): zombie processes.
-# Idle on the fast VM: 0. But on 2026-12-07 we saw 1-zombie blips lasting one
-# sample (21:02:23, 21:08:14) during normal use. 3 ignores those blips.
-FEVER_ZOMBIES=3
-
-# Habit (ruffle feathers): the biggest network spike in QUIET windows was
-# 1419 KB/s (VS Code Remote-SSH traffic). A real download (curl of an Ubuntu
-# ISO, 22:58:05-22:58:30, avg 1.85 MB/s) gave samples of 1352-2577 KB/s.
-# 2000 is never reached when quiet and is reached by half the download samples.
-NET_BUSY_KBPS=2000
-
-# Sleeping: CPU below the idle peak (6.6 %) and no network spike above the
-# quiet-window maximum (1419 KB/s), for 3 minutes in a row.
-SLEEP_CPU_PCT=8
-SLEEP_NET_KBPS=1500
-SLEEP_AFTER_MINUTES=3
-
-# Scared lasts 2 min after the last SECURITY alert: long enough to see on
-# the page (40 polls), short enough that the pet calms down by itself.
-SCARED_HOLD_SECONDS=120
-
-# ---------- brain ----------
-
-BRAIN_INTERVAL=15
-# Look at the last 5 min (60 samples). Chosen by replaying the brain on the
-# real history of 2026-12-07: during a slow CPU ramp (22:39-22:44, 4 % -> 16 %)
-# a 5 min window predicted trouble in 18/21 checks, a 10 min window in only
-# 4/21 (the old 29 % spike of the "yes" test 6 min earlier kept the line flat);
-# in idle windows: 5 min -> 0/20 false alarms, 10 min -> 5/20.
-BRAIN_WINDOW_MINUTES=5
-BRAIN_HORIZON_MINUTES=30
-# Need 4 min (48 samples) before trusting a trend: with 1 min of data the
-# start-up blip of the containers was extrapolated to "Tired in 8 min"
-# (bug-stories.md, bug 3).
-BRAIN_MIN_SAMPLES=48
-# A prediction older than this is ignored (brain container died).
-PREDICTION_MAX_AGE_SECONDS=120
-
-# ---------- guard dog ----------
-
-GUARD_INTERVAL=10
-# Unknown process alert: above 50 % of one core. In normal use the busiest
-# long-running process in "ps aux --sort=-%cpu" was 21.5 % (our editor, on
-# 2026-12-06); "yes" shows ~100 %. Processes must be alive 30 s first,
-# because ps %CPU is a lifetime average (bug-stories.md).
-GUARD_CPU_PCT=50
-GUARD_MIN_AGE_SECONDS=30
-GUARD_WATCH_FILES="/etc/passwd /etc/group /etc/hosts /etc/ssh/sshd_config"
-# VS Code Remote-SSH opens random 127.0.0.1 ports on every reconnect.
-GUARD_IGNORE_LOOPBACK=yes
-# Known listening services that are not an attack ("proto:port", space
-# separated). udp:3702 = wsdd, GNOME's Windows-network discovery: opening the
-# Files app started it at 2026-12-07 23:44:14 and it listened on every
-# interface - 16 SECURITY alerts and a Scared pet (bug-stories.md, bug 13).
-GUARD_ALLOWED_PORTS="udp:3702"
-
-# ---------- report ----------
-
-REPORT_INTERVAL=60
-```
-
-## B. docker-compose.yml
-
-```
-# SysPet - docker compose up, then open http://localhost:8080
-
-# Settings shared by collector, brain, guard and report ("<<: *base" copies
-# them in). Volumes are NOT here: a service's own "volumes:" list would
-# replace this one, not add to it, so each service lists all its mounts.
-x-base: &base
-  build: .
-  image: syspet-base:latest
-  # Never root. 1000 = first user on Ubuntu, so files in ./data are yours.
-  user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
-  # The container cannot change its own files; scripts only write to /data
-  # and to /tmp (a small in-memory folder).
-  read_only: true
-  tmpfs:
-    - /tmp
-  restart: unless-stopped
-
-services:
-  collector:
-    <<: *base
-    command: ["bash", "/app/collector.sh"]
-    volumes:
-      - ./collector:/app:ro
-      - ./config:/config:ro
-      - ./data:/data
-      - /etc/localtime:/etc/localtime:ro
-      - /proc:/host/proc:ro
-      - /sys:/host/sys:ro
-      - /etc/hostname:/host/hostname:ro
-
-  brain:
-    <<: *base
-    command: ["bash", "/app/brain.sh"]
-    volumes:
-      - ./brain:/app:ro
-      - ./config:/config:ro
-      - ./data:/data
-      - /etc/localtime:/etc/localtime:ro
-
-  guard:
-    <<: *base
-    command: ["bash", "/app/guard.sh"]
-    # pid: host - "ps aux" must see the HOST's processes, not only the
-    #   guard's own two processes inside its container.
-    # network_mode: host - "ss -tuln" lists the listening ports of the
-    #   network it lives in; we need the host's ports, not the container's.
-    # Both are needed only here; no other service gets this host view.
-    pid: host
-    network_mode: host
-    # Group 4 = "adm" on Ubuntu: the group allowed to read /var/log/auth.log.
-    group_add:
-      - "4"
-    # Start after web so its port 8080 is already in the first baseline.
-    depends_on:
-      - web
-    volumes:
-      - ./guard:/app:ro
-      - ./config:/config:ro
-      - ./data:/data
-      - /etc/localtime:/etc/localtime:ro
-      - /etc:/host/etc:ro
-      - /var/log:/host/var/log:ro
-
-  report:
-    <<: *base
-    # Rebuild data/report.html every REPORT_INTERVAL seconds.
-    # $$ = a literal $ for bash (compose would try to fill in a single $).
-    command: ["bash", "-c", "source /config/thresholds.env; while true; do bash /app/report.sh; sleep $$REPORT_INTERVAL; done"]
-    volumes:
-      - ./web:/app:ro
-      - ./config:/config:ro
-      - ./data:/data
-      - /etc/localtime:/etc/localtime:ro
-
-  web:
-    # busybox has a tiny web server (httpd); serves files, runs no code.
-    image: busybox:stable
-    user: "${SYSPET_UID:-1000}:${SYSPET_GID:-1000}"
-    read_only: true
-    restart: unless-stopped
-    command: ["httpd", "-f", "-p", "8080", "-h", "/www"]
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./web:/www:ro
-      - ./data:/www/data:ro
-```
-
-## C. Repository tree
+## Repository tree
 
 ```
 syspet/
